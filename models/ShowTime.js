@@ -6,16 +6,25 @@ const showTimeSchema = new mongoose.Schema({
     ref: 'Movie',
     required: true
   },
-  startTime: {
-    type: Date,
-    required: true
+  time: {
+    type: String,
+    required: true,
+    enum: ['2:30 PM', '6:00 PM']
   },
-  availableSeats: [{
-    seatNumber: String,
-    isBooked: {
-      type: Boolean,
-      default: false
-    }
+  hall: {
+    type: String,
+    default: 'Main Hall'
+  },
+  seatsAvailable: {
+    type: Number,
+    default: 80
+  },
+  totalSeats: {
+    type: Number,
+    default: 80
+  },
+  bookedSeats: [{
+    type: String
   }],
   price: {
     type: Number,

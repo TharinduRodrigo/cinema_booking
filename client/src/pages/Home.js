@@ -1,30 +1,40 @@
-import React from 'react';
-import { Box, Typography, Grid, Container } from '@mui/material';
+import React, { useState, useEffect } from 'react';
+import { Box, Typography, Grid, Container, CircularProgress, Alert } from '@mui/material';
 import MovieCard from '../components/movies/MovieCard';
-
-// Sample movie data (later we'll fetch this from the backend)
-const moviesData = [
-  {
-    _id: '1',
-    title: 'Oppenheimer',
-    imageUrl: 'https://m.media-amazon.com/images/M/MV5BMDBmYTZjNjUtN2M1MS00MTQ2LTk2ODgtNzc2M2QyZGE5NTVjXkEyXkFqcGdeQXVyNzAwMjU2MTY@._V1_.jpg',
-    synopsis: 'The story of American scientist J. Robert Oppenheimer and his role in the development of the atomic bomb.'
-  },
-  {
-    _id: '2',
-    title: 'Joker',
-    imageUrl: 'https://m.media-amazon.com/images/M/MV5BNGVjNWI4ZGUtNzE0MS00YTJmLWE0ZDctN2ZiYTk2YmI3NTYyXkEyXkFqcGdeQXVyMTkxNjUyNQ@@._V1_.jpg',
-    synopsis: 'A mentally troubled stand-up comedian embarks on a downward spiral that leads to the creation of an iconic villain.'
-  },
-  {
-    _id: '3',
-    title: 'Avatar',
-    imageUrl: 'https://m.media-amazon.com/images/M/MV5BYjhiNjBlODctY2ZiOC00YjVlLWFlNzAtNTVhNzM1YjI1NzMxXkEyXkFqcGdeQXVyMjQxNTE1MDA@._V1_.jpg',
-    synopsis: 'A paraplegic Marine dispatched to the moon Pandora on a unique mission becomes torn between following his orders and protecting the world he feels is his home.'
-  }
-];
+import { moviesAPI } from '../api';
 
 const Home = () => {
+  const [movies, setMovies] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    fetchMovies();
+  }, []);
+
+  const fetchMovies = async () => {
+    try {
+      const response = await moviesAPI.getAllMovies();
+      setMovies(response.data);
+      setError(null);
+    } catch (err) {
+      setError('Failed to fetch movies. Please try again later.');
+      console.error('Error fetching movies:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <Container maxWidth="lg">
+        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
+          <CircularProgress />
+        </Box>
+      </Container>
+    );
+  }
+
   return (
     <Container maxWidth="lg">
       <Box sx={{ py: 4 }}>
@@ -39,19 +49,31 @@ const Home = () => {
         >
           Movies Available
         </Typography>
+
+        {error && (
+          <Alert severity="error" sx={{ mb: 3 }}>
+            {error}
+          </Alert>
+        )}
         
-        <Grid 
-          container 
-          spacing={4} 
-          justifyContent="center"
-          alignItems="stretch"
-        >
-          {moviesData.map((movie) => (
-            <Grid item xs={12} sm={6} md={4} key={movie._id}>
-              <MovieCard movie={movie} />
-            </Grid>
-          ))}
-        </Grid>
+        {movies.length === 0 ? (
+          <Typography variant="body1" sx={{ textAlign: 'center', mt: 4 }}>
+            No movies available at the moment.
+          </Typography>
+        ) : (
+          <Grid 
+            container 
+            spacing={4} 
+            justifyContent="center"
+            alignItems="stretch"
+          >
+            {movies.map((movie) => (
+              <Grid item xs={12} sm={6} md={4} key={movie._id}>
+                <MovieCard movie={movie} />
+              </Grid>
+            ))}
+          </Grid>
+        )}
       </Box>
     </Container>
   );

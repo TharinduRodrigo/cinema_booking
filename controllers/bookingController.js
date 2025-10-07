@@ -4,61 +4,77 @@ const ShowTime = require('../models/ShowTime');
 // Get user's bookings
 exports.getUserBookings = async (req, res) => {
   try {
-    const bookings = await Booking.find({ user: req.user.user.id })
+    const userId = req.user?.user?.id || req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ message: 'Please log in to view bookings' });
+    }
+    const bookings = await Booking.find({ user: userId })
       .populate({
         path: 'showTime',
         populate: { path: 'movie' }
       });
     res.json(bookings);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Error getting user bookings:', error);
+    res.status(500).json({ message: error.message || 'Failed to fetch bookings' });
   }
 };
 
 // Create new booking
 exports.createBooking = async (req, res) => {
   try {
-    const { showTimeId, seats } = req.body;
+    console.log('Creating booking with data:', req.body);
+    const { showTimeId, seats, totalPrice } = req.body;
     
+    const userId = req.user?.user?.id || req.user?.id;
+    if (!userId) {
+      console.log('User not authenticated:', req.user);
+      return res.status(401).json({ message: 'Please log in to make a booking' });
+    }
+
     // Check if showtime exists
     const showTime = await ShowTime.findById(showTimeId);
+    console.log('Found showTime:', showTime);
     if (!showTime) {
       return res.status(404).json({ message: 'Show time not found' });
     }
 
-    // Check if seats are available
-    const unavailableSeats = showTime.availableSeats.filter(
-      seat => seats.includes(seat.seatNumber) && seat.isBooked
-    );
+    // Check if showtime is in the past
+    if (new Date(showTime.startTime) < new Date()) {
+      return res.status(400).json({ message: 'Cannot book for past show times' });
+    }
 
-    if (unavailableSeats.length > 0) {
+    // Check if enough seats are available
+    if (showTime.seatsAvailable < seats.length) {
+      return res.status(400).json({ message: 'Not enough seats available' });
+    }
+
+    // Check if seats are already booked
+    const bookedSeats = seats.filter(seat => showTime.bookedSeats.includes(seat));
+    if (bookedSeats.length > 0) {
       return res.status(400).json({ 
         message: 'Some seats are already booked',
-        seats: unavailableSeats.map(seat => seat.seatNumber)
+        seats: bookedSeats
       });
     }
 
-    // Calculate total price
-    const totalPrice = seats.length * showTime.price;
+    // Verify total price
+    const expectedTotal = seats.length * showTime.price;
+    if (totalPrice !== expectedTotal) {
+      return res.status(400).json({ message: 'Invalid total price' });
+    }
 
     // Create booking
     const booking = new Booking({
-      user: req.user.user.id,
+      user: userId,
       showTime: showTimeId,
       seats,
       totalPrice
     });
 
-    // Update seat status
-    seats.forEach(seatNumber => {
-      const seatIndex = showTime.availableSeats.findIndex(
-        seat => seat.seatNumber === seatNumber
-      );
-      if (seatIndex !== -1) {
-        showTime.availableSeats[seatIndex].isBooked = true;
-      }
-    });
-
+    // Update showtime seats
+    showTime.bookedSeats.push(...seats);
+    showTime.seatsAvailable -= seats.length;
     await showTime.save();
     const newBooking = await booking.save();
 
@@ -86,7 +102,11 @@ exports.updateBooking = async (req, res) => {
     }
 
     // Verify user owns this booking
-    if (booking.user.toString() !== req.user.user.id) {
+    const userId = req.user?.user?.id || req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ message: 'Please log in to update booking' });
+    }
+    if (booking.user.toString() !== userId) {
       return res.status(403).json({ message: 'Not authorized' });
     }
 
@@ -100,38 +120,30 @@ exports.updateBooking = async (req, res) => {
         return res.status(404).json({ message: 'New show time not found' });
       }
 
-      // Free up old seats
-      booking.seats.forEach(seatNumber => {
-        const seatIndex = oldShowTime.availableSeats.findIndex(
-          seat => seat.seatNumber === seatNumber
-        );
-        if (seatIndex !== -1) {
-          oldShowTime.availableSeats[seatIndex].isBooked = false;
-        }
-      });
+      // Remove old seats from bookedSeats
+      oldShowTime.bookedSeats = oldShowTime.bookedSeats.filter(
+        seat => !booking.seats.includes(seat)
+      );
+      oldShowTime.seatsAvailable += booking.seats.length;
 
       // Check if new seats are available
       if (seats) {
-        const unavailableSeats = newShowTime.availableSeats.filter(
-          seat => seats.includes(seat.seatNumber) && seat.isBooked
-        );
+        if (newShowTime.seatsAvailable < seats.length) {
+          return res.status(400).json({ message: 'Not enough seats available' });
+        }
 
-        if (unavailableSeats.length > 0) {
+        // Check if any seats are already booked
+        const bookedSeats = seats.filter(seat => newShowTime.bookedSeats.includes(seat));
+        if (bookedSeats.length > 0) {
           return res.status(400).json({ 
             message: 'Some seats are already booked',
-            seats: unavailableSeats.map(seat => seat.seatNumber)
+            seats: bookedSeats
           });
         }
 
         // Book new seats
-        seats.forEach(seatNumber => {
-          const seatIndex = newShowTime.availableSeats.findIndex(
-            seat => seat.seatNumber === seatNumber
-          );
-          if (seatIndex !== -1) {
-            newShowTime.availableSeats[seatIndex].isBooked = true;
-          }
-        });
+        newShowTime.bookedSeats.push(...seats);
+        newShowTime.seatsAvailable -= seats.length;
 
         booking.seats = seats;
         booking.totalPrice = seats.length * newShowTime.price;
@@ -154,7 +166,8 @@ exports.updateBooking = async (req, res) => {
 
     res.json(populatedBooking);
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    console.error('Error updating booking:', error);
+    res.status(400).json({ message: error.message || 'Failed to update booking' });
   }
 };
 
@@ -168,27 +181,58 @@ exports.deleteBooking = async (req, res) => {
     }
 
     // Verify user owns this booking
-    if (booking.user.toString() !== req.user.user.id) {
+    const userId = req.user?.user?.id || req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ message: 'Please log in to delete booking' });
+    }
+    if (booking.user.toString() !== userId) {
       return res.status(403).json({ message: 'Not authorized' });
     }
 
     // Free up seats
     const showTime = await ShowTime.findById(booking.showTime);
     if (showTime) {
-      booking.seats.forEach(seatNumber => {
-        const seatIndex = showTime.availableSeats.findIndex(
-          seat => seat.seatNumber === seatNumber
-        );
-        if (seatIndex !== -1) {
-          showTime.availableSeats[seatIndex].isBooked = false;
-        }
-      });
+      showTime.bookedSeats = showTime.bookedSeats.filter(
+        seat => !booking.seats.includes(seat)
+      );
+      showTime.seatsAvailable += booking.seats.length;
       await showTime.save();
     }
 
     await booking.deleteOne();
     res.json({ message: 'Booking cancelled successfully' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Error deleting booking:', error);
+    res.status(500).json({ message: error.message || 'Failed to delete booking' });
+  }
+};
+
+// Find booking by seat
+exports.findBookingBySeat = async (req, res) => {
+  try {
+    const { seatNumber } = req.params;
+    
+    const booking = await Booking.findOne({ seats: seatNumber })
+      .populate('user')
+      .populate({
+        path: 'showTime',
+        populate: { path: 'movie' }
+      });
+
+    if (!booking) {
+      return res.status(404).json({ message: `No booking found for seat ${seatNumber}` });
+    }
+
+    res.json({
+      seatNumber,
+      userEmail: booking.user.email,
+      movieTitle: booking.showTime.movie.title,
+      showTime: booking.showTime.time,
+      bookingDate: booking.createdAt,
+      allSeatsInBooking: booking.seats
+    });
+  } catch (error) {
+    console.error('Error finding booking:', error);
+    res.status(500).json({ message: error.message || 'Failed to find booking information' });
   }
 };

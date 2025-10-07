@@ -39,13 +39,12 @@ const Screen = styled(Paper)(({ theme }) => ({
   alignItems: 'center',
 }));
 
-const SeatAllocation = ({ onSeatsSelected }) => {
+const SeatAllocation = ({ showTime, onSeatsSelected }) => {
   const [selectedSeats, setSelectedSeats] = useState([]);
   
-  // Example seats configuration - in real app, this would come from backend
   const rows = ['A', 'B', 'C', 'D', 'E', 'F'];
   const seatsPerRow = 8;
-  const bookedSeats = ['A1', 'B4', 'C3', 'E5']; // Example booked seats
+  const bookedSeats = showTime?.bookedSeats || [];
 
   const handleSeatClick = (seatId) => {
     if (bookedSeats.includes(seatId)) return;

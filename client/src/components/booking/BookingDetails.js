@@ -14,13 +14,12 @@ const TimeSlotButton = styled(Button)(({ theme, selected }) => ({
 const BookingDetails = ({ movie, onTimeSelect }) => {
   const [selectedTime, setSelectedTime] = useState(null);
 
-  // Example time slots - in real app, these would come from the backend
-  const timeSlots = ['10:00 AM', '1:00 PM', '4:00 PM', '7:00 PM', '10:00 PM'];
-
-  const handleTimeSelect = (time) => {
-    setSelectedTime(time);
-    onTimeSelect(time);
+  const handleTimeSelect = (showTime) => {
+    setSelectedTime(showTime.time);
+    onTimeSelect(showTime);
   };
+
+  // We don't need a format function anymore since times are stored as strings
 
   return (
     <Card sx={{ maxWidth: '100%', mb: 4 }}>
@@ -44,16 +43,28 @@ const BookingDetails = ({ movie, onTimeSelect }) => {
               Select Time Slot
             </Typography>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-              {timeSlots.map((time) => (
+              {movie?.showTimes?.map((showTime) => (
                 <TimeSlotButton
-                  key={time}
+                  key={showTime._id}
                   variant="contained"
-                  selected={selectedTime === time}
-                  onClick={() => handleTimeSelect(time)}
+                  selected={selectedTime === showTime.time}
+                  onClick={() => handleTimeSelect(showTime)}
                 >
-                  {time}
+                  <Box>
+                    <Typography variant="body2">
+                      {showTime.time}
+                    </Typography>
+                    <Typography variant="caption" display="block">
+                      Rs. {showTime.price.toFixed(2)}
+                    </Typography>
+                  </Box>
                 </TimeSlotButton>
               ))}
+              {(!movie?.showTimes || movie.showTimes.length === 0) && (
+                <Typography variant="body2" color="error">
+                  No show times available for this movie.
+                </Typography>
+              )}
             </Box>
           </Grid>
         </Grid>

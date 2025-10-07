@@ -34,9 +34,6 @@ const Navbar = () => {
           <Button color="inherit" component={Link} to="/">
             Home
           </Button>
-          <Button color="inherit" component={Link} to="/booking">
-            Booking
-          </Button>
           <Button color="inherit" component={Link} to="/my-bookings">
             My Bookings
           </Button>

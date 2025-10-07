@@ -1,66 +1,62 @@
 import React, { useState, useEffect } from 'react';
-import { Container, Typography, Button, Box, Stepper, Step, StepLabel } from '@mui/material';
+import { 
+  Container, 
+  Typography, 
+  Button, 
+  Box, 
+  Stepper, 
+  Step, 
+  StepLabel,
+  CircularProgress,
+  Alert
+} from '@mui/material';
+import { useAuth } from '../../context/AuthContext';
 import { useParams, useNavigate } from 'react-router-dom';
 import BookingDetails from '../../components/booking/BookingDetails';
 import SeatAllocation from '../../components/booking/SeatAllocation';
-import axios from 'axios';
+import { moviesAPI, bookingsAPI } from '../../api';
 
 const steps = ['Select Time', 'Choose Seats', 'Confirm Booking'];
 
 const Booking = () => {
   const { movieId } = useParams();
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
   const [activeStep, setActiveStep] = useState(0);
   const [movie, setMovie] = useState(null);
   const [selectedTime, setSelectedTime] = useState(null);
   const [selectedSeats, setSelectedSeats] = useState([]);
   
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [bookingError, setBookingError] = useState(null);
+
   useEffect(() => {
-    // Fetch movie details based on movieId
-    const moviesData = [
-      {
-        _id: '1',
-        title: 'Oppenheimer',
-        imageUrl: 'https://m.media-amazon.com/images/M/MV5BMDBmYTZjNjUtN2M1MS00MTQ2LTk2ODgtNzc2M2QyZGE5NTVjXkEyXkFqcGdeQXVyNzAwMjU2MTY@._V1_.jpg',
-        synopsis: 'The story of American scientist J. Robert Oppenheimer and his role in the development of the atomic bomb.',
-        price: 15.00
-      },
-      {
-        _id: '2',
-        title: 'Joker',
-        imageUrl: 'https://m.media-amazon.com/images/M/MV5BNGVjNWI4ZGUtNzE0MS00YTJmLWE0ZDctN2ZiYTk2YmI3NTYyXkEyXkFqcGdeQXVyMTkxNjUyNQ@@._V1_.jpg',
-        synopsis: 'A mentally troubled stand-up comedian embarks on a downward spiral that leads to the creation of an iconic villain.',
-        price: 15.00
-      },
-      {
-        _id: '3',
-        title: 'Avatar',
-        imageUrl: 'https://m.media-amazon.com/images/M/MV5BYjhiNjBlODctY2ZiOC00YjVlLWFlNzAtNTVhNzM1YjI1NzMxXkEyXkFqcGdeQXVyMjQxNTE1MDA@._V1_.jpg',
-        synopsis: 'A paraplegic Marine dispatched to the moon Pandora on a unique mission becomes torn between following his orders and protecting the world he feels is his home.',
-        price: 15.00
-      }
-    ];
-
-    // Find the movie that matches the movieId from the URL
-    const foundMovie = moviesData.find(movie => movie._id === movieId);
-    if (foundMovie) {
-      setMovie(foundMovie);
-    } else {
-      // Handle movie not found - you might want to show an error message or redirect
-      console.error('Movie not found');
-    }
-
-    // In the real app, we would fetch the movie using the movieId from the API:
-    // const fetchMovie = async () => {
-    //   try {
-    //     const response = await axios.get(`/api/movies/${movieId}`);
-    //     setMovie(response.data);
-    //   } catch (error) {
-    //     console.error('Error fetching movie:', error);
-    //   }
-    // };
-    // fetchMovie();
+    fetchMovie();
   }, [movieId]);
+
+  // Check for authentication when component mounts
+  useEffect(() => {
+    if (!user) {
+      navigate('/login', { 
+        state: { from: { pathname: `/movies/${movieId}/booking` } }
+      });
+    }
+  }, [user, movieId, navigate]);
+
+  const fetchMovie = async () => {
+    try {
+      setLoading(true);
+      const response = await moviesAPI.getMovie(movieId);
+      setMovie(response.data);
+      setError(null);
+    } catch (err) {
+      setError('Failed to fetch movie details. Please try again later.');
+      console.error('Error fetching movie:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleNext = () => {
     if (activeStep === steps.length - 1) {
@@ -77,18 +73,35 @@ const Booking = () => {
 
   const handleBookingSubmit = async () => {
     try {
-      // Example booking submission - replace with your API endpoint
-      await axios.post('/api/bookings', {
-        movieId,
-        showTime: selectedTime,
-        seats: selectedSeats,
-      });
+      setBookingError(null);
       
-      // Navigate to booking confirmation or my bookings page
+      // Check if user is logged in
+      if (!user || authLoading) {
+        return; // ProtectedRoute will handle the redirect if needed
+      }
+
+      const bookingData = {
+        movieId,
+        showTimeId: selectedTime._id,
+        seats: selectedSeats,
+        totalPrice: selectedSeats.length * selectedTime.price
+      };
+
+      console.log('Submitting booking:', bookingData);
+      
+      const response = await bookingsAPI.createBooking(bookingData);
+      console.log('Booking response:', response);
+      
       navigate('/my-bookings');
-    } catch (error) {
-      console.error('Error creating booking:', error);
-      // Handle error (show error message to user)
+    } catch (err) {
+      console.error('Error creating booking:', err);
+      
+      if (err.response?.status === 401) {
+        setBookingError('Your session has expired. Please log in again.');
+        setTimeout(() => navigate('/login'), 2000);
+      } else {
+        setBookingError(err.message || 'Failed to create booking. Please try again.');
+      }
     }
   };
 
@@ -104,6 +117,7 @@ const Booking = () => {
       case 1:
         return (
           <SeatAllocation
+            showTime={selectedTime}
             onSeatsSelected={(seats) => setSelectedSeats(seats)}
           />
         );
@@ -114,10 +128,14 @@ const Booking = () => {
               Booking Summary
             </Typography>
             <Typography variant="body1" sx={{ mb: 1 }}><strong>Movie:</strong> {movie?.title}</Typography>
-            <Typography variant="body1" sx={{ mb: 1 }}><strong>Time:</strong> {selectedTime}</Typography>
+            <Typography variant="body1" sx={{ mb: 1 }}>
+              <strong>Time:</strong> {selectedTime.time}
+            </Typography>
+            <Typography variant="body1" sx={{ mb: 1 }}><strong>Hall:</strong> {selectedTime.hall}</Typography>
             <Typography variant="body1" sx={{ mb: 1 }}><strong>Selected Seats:</strong> {selectedSeats.join(', ')}</Typography>
             <Typography variant="body1" sx={{ mb: 1 }}><strong>Number of Tickets:</strong> {selectedSeats.length}</Typography>
-            <Typography variant="h6" sx={{ mt: 2 }}>Total Price: ${(selectedSeats.length * movie?.price).toFixed(2)}</Typography>
+            <Typography variant="body1" sx={{ mb: 1 }}><strong>Price per Ticket:</strong> Rs. {selectedTime.price.toFixed(2)}</Typography>
+            <Typography variant="h6" sx={{ mt: 2 }}>Total Price: Rs. {(selectedSeats.length * selectedTime.price).toFixed(2)}</Typography>
           </Box>
         );
       default:
@@ -125,8 +143,38 @@ const Booking = () => {
     }
   };
 
+  if (loading) {
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, textAlign: 'center' }}>
+        <CircularProgress />
+      </Container>
+    );
+  }
+
+  if (error) {
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4 }}>
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
+        <Button color="primary" onClick={() => navigate('/')}>
+          Return to Home
+        </Button>
+      </Container>
+    );
+  }
+
   if (!movie) {
-    return <Typography>Loading...</Typography>;
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4 }}>
+        <Alert severity="error" sx={{ mb: 2 }}>
+          Movie not found
+        </Alert>
+        <Button color="primary" onClick={() => navigate('/')}>
+          Return to Home
+        </Button>
+      </Container>
+    );
   }
 
   return (
@@ -142,6 +190,12 @@ const Booking = () => {
           </Step>
         ))}
       </Stepper>
+
+      {bookingError && (
+        <Alert severity="error" sx={{ mb: 3 }}>
+          {bookingError}
+        </Alert>
+      )}
 
       {getStepContent(activeStep)}
 

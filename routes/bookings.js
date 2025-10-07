@@ -5,12 +5,15 @@ const {
   getUserBookings,
   createBooking,
   updateBooking,
-  deleteBooking
+  deleteBooking,
+  findBookingBySeat
 } = require('../controllers/bookingController');
 
-// All routes are protected
-router.use(auth);
+// Public route
+router.get('/find-by-seat/:seatNumber', findBookingBySeat);
 
+// Protected routes
+router.use(auth);
 router.get('/my-bookings', getUserBookings);
 router.post('/', createBooking);
 router.put('/:id', updateBooking);

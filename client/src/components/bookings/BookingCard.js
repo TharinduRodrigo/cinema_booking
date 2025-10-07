@@ -29,16 +29,6 @@ const BookingCard = ({ booking, onCancelBooking }) => {
     setOpenDialog(false);
   };
 
-  const formatDate = (dateString) => {
-    const options = { 
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    };
-    return new Date(dateString).toLocaleDateString(undefined, options);
-  };
-
   return (
     <>
       <Card
@@ -60,13 +50,13 @@ const BookingCard = ({ booking, onCancelBooking }) => {
                 borderRadius: 1,
                 objectFit: 'cover',
               }}
-              src={booking.movie.imageUrl}
-              alt={booking.movie.title}
+              src={booking.showTime.movie.imageUrl}
+              alt={booking.showTime.movie.title}
             />
             <Box sx={{ flex: 1 }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <Typography variant="h6" gutterBottom>
-                  {booking.movie.title}
+                  {booking.showTime.movie.title}
                 </Typography>
                 <IconButton 
                   color="error" 
@@ -85,7 +75,7 @@ const BookingCard = ({ booking, onCancelBooking }) => {
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <EventIcon sx={{ mr: 1, color: 'primary.main' }} />
                 <Typography variant="body2" color="text.secondary">
-                  {formatDate(booking.showDate)} at {booking.showTime}
+                  {booking.showTime.time}
                 </Typography>
               </Box>
 
@@ -98,12 +88,12 @@ const BookingCard = ({ booking, onCancelBooking }) => {
 
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Chip
-                  label={`$${(booking.seats.length * booking.movie.price).toFixed(2)}`}
+                  label={`Rs. ${booking.totalPrice.toFixed(2)}`}
                   color="primary"
                   variant="outlined"
                 />
                 <Typography variant="caption" color="text.secondary">
-                  Booking ID: {booking._id}
+                  Booking Ref: {booking.bookingRef || booking._id}
                 </Typography>
               </Box>
             </Box>
@@ -118,7 +108,7 @@ const BookingCard = ({ booking, onCancelBooking }) => {
         <DialogTitle>Cancel Booking</DialogTitle>
         <DialogContent>
           <Typography>
-            Are you sure you want to cancel your booking for {booking.movie.title}?
+            Are you sure you want to cancel your booking for {booking.showTime.movie.title}?
             This action cannot be undone.
           </Typography>
         </DialogContent>

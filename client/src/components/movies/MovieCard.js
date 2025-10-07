@@ -35,6 +35,12 @@ const MovieCard = ({ movie }) => {
           <Typography gutterBottom variant="h6" component="div" sx={{ fontWeight: 'bold' }}>
             {movie.title}
           </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+            Duration: {movie.duration} minutes
+          </Typography>
+          <Typography variant="body2" color="text.secondary" noWrap>
+            {movie.synopsis}
+          </Typography>
         </CardContent>
       </CardActionArea>
     </Card>

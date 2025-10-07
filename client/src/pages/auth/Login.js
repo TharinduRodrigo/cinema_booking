@@ -6,9 +6,10 @@ import {
   Typography,
   Paper,
   Container,
-  Alert
+  Alert,
+  Link as MuiLink
 } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
 const Login = () => {
@@ -16,7 +17,6 @@ const Login = () => {
     email: '',
     password: ''
   });
-  const navigate = useNavigate();
   const { login, loading, error } = useAuth();
 
   const handleChange = (e) => {
@@ -30,7 +30,14 @@ const Login = () => {
     e.preventDefault();
     const success = await login(formData.email, formData.password);
     if (success) {
-      navigate('/');
+      // Check if there was a pending booking
+      const pendingBooking = sessionStorage.getItem('pendingBooking');
+      if (pendingBooking) {
+        // Clear the pending booking
+        sessionStorage.removeItem('pendingBooking');
+        // Go back to the booking page
+        window.history.back();
+      }
     }
   };
 
@@ -113,6 +120,15 @@ const Login = () => {
             >
               {loading ? 'Logging in...' : 'Login'}
             </Button>
+            
+            <Box sx={{ textAlign: 'center', mt: 2 }}>
+              <Typography variant="body2">
+                Don't have an account?{' '}
+                <MuiLink component={Link} to="/register">
+                  Sign up here
+                </MuiLink>
+              </Typography>
+            </Box>
           </Box>
         </Paper>
       </Box>

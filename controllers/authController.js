@@ -5,7 +5,7 @@ const User = require('../models/User');
 // Register a new user
 exports.register = async (req, res) => {
   try {
-    const { username, email, password } = req.body;
+    const { username, name, email, password } = req.body;
 
     // Check if user already exists
     let user = await User.findOne({ $or: [{ email }, { username }] });
@@ -16,6 +16,7 @@ exports.register = async (req, res) => {
     // Create new user
     user = new User({
       username,
+      name,
       email,
       password
     });
@@ -69,7 +70,9 @@ exports.login = async (req, res) => {
 
     const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '24h' });
 
-    res.json({ token });
+    // Get user data without password
+    const userData = await User.findById(user.id).select('-password');
+    res.json({ token, user: userData });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Server error' });
@@ -79,7 +82,7 @@ exports.login = async (req, res) => {
 // Get current user
 exports.getCurrentUser = async (req, res) => {
   try {
-    const user = await User.findById(req.user.user.id).select('-password');
+    const user = await User.findById(req.user.id).select('-password');
     res.json(user);
   } catch (error) {
     console.error(error);
