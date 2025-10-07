@@ -39,12 +39,13 @@ const Screen = styled(Paper)(({ theme }) => ({
   alignItems: 'center',
 }));
 
-const SeatAllocation = ({ showTime, onSeatsSelected }) => {
-  const [selectedSeats, setSelectedSeats] = useState([]);
+const SeatAllocation = ({ showTime, onSeatsSelected, initialSeats = [] }) => {
+  const [selectedSeats, setSelectedSeats] = useState(initialSeats);
   
   const rows = ['A', 'B', 'C', 'D', 'E', 'F'];
   const seatsPerRow = 8;
-  const bookedSeats = showTime?.bookedSeats || [];
+  // Filter out the initialSeats from bookedSeats to allow reselecting current seats
+  const bookedSeats = (showTime?.bookedSeats || []).filter(seat => !initialSeats.includes(seat));
 
   const handleSeatClick = (seatId) => {
     if (bookedSeats.includes(seatId)) return;

@@ -13,20 +13,51 @@ import {
   IconButton,
 } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
+import EditIcon from '@mui/icons-material/Edit';
 import EventIcon from '@mui/icons-material/Event';
 import ChairIcon from '@mui/icons-material/Chair';
 import { useState } from 'react';
+import SeatAllocation from '../booking/SeatAllocation';
 
-const BookingCard = ({ booking, onCancelBooking }) => {
-  const [openDialog, setOpenDialog] = useState(false);
+const BookingCard = ({ booking, onCancelBooking, onUpdateBooking }) => {
+  const [openCancelDialog, setOpenCancelDialog] = useState(false);
+  const [openUpdateDialog, setOpenUpdateDialog] = useState(false);
+  const [selectedSeats, setSelectedSeats] = useState([]);
 
   const handleCancel = () => {
-    setOpenDialog(true);
+    setOpenCancelDialog(true);
+  };
+
+  const handleUpdate = () => {
+    // Make sure we're working with an array of seats
+    const currentSeats = Array.isArray(booking.seats) ? booking.seats : [];
+    console.log('Initializing seats for update:', currentSeats);
+    setSelectedSeats(currentSeats);
+    setOpenUpdateDialog(true);
   };
 
   const handleConfirmCancel = () => {
     onCancelBooking(booking._id);
-    setOpenDialog(false);
+    setOpenCancelDialog(false);
+  };
+
+  const handleConfirmUpdate = () => {
+    // Only proceed if seats have actually changed
+    if (selectedSeats.length === 0) {
+      console.error('No seats selected');
+      return;
+    }
+
+    console.log('Selected seats:', selectedSeats);
+    console.log('Booking showTime:', booking.showTime);
+    const updateData = {
+      showTimeId: booking.showTime._id,
+      seats: selectedSeats,
+      totalPrice: selectedSeats.length * booking.showTime.price
+    };
+    console.log('Sending update data:', updateData);
+    onUpdateBooking(booking._id, updateData);
+    setOpenUpdateDialog(false);
   };
 
   return (
@@ -58,18 +89,32 @@ const BookingCard = ({ booking, onCancelBooking }) => {
                 <Typography variant="h6" gutterBottom>
                   {booking.showTime.movie.title}
                 </Typography>
-                <IconButton 
-                  color="error" 
-                  onClick={handleCancel}
-                  sx={{ 
-                    '&:hover': {
-                      backgroundColor: 'error.light',
-                      color: 'white',
-                    }
-                  }}
-                >
-                  <DeleteIcon />
-                </IconButton>
+                <Box sx={{ display: 'flex', gap: 1 }}>
+                  <IconButton 
+                    color="primary"
+                    onClick={handleUpdate}
+                    sx={{ 
+                      '&:hover': {
+                        backgroundColor: 'primary.light',
+                        color: 'white',
+                      }
+                    }}
+                  >
+                    <EditIcon />
+                  </IconButton>
+                  <IconButton 
+                    color="error" 
+                    onClick={handleCancel}
+                    sx={{ 
+                      '&:hover': {
+                        backgroundColor: 'error.light',
+                        color: 'white',
+                      }
+                    }}
+                  >
+                    <DeleteIcon />
+                  </IconButton>
+                </Box>
               </Box>
 
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
@@ -102,8 +147,8 @@ const BookingCard = ({ booking, onCancelBooking }) => {
       </Card>
 
       <Dialog
-        open={openDialog}
-        onClose={() => setOpenDialog(false)}
+        open={openCancelDialog}
+        onClose={() => setOpenCancelDialog(false)}
       >
         <DialogTitle>Cancel Booking</DialogTitle>
         <DialogContent>
@@ -113,9 +158,42 @@ const BookingCard = ({ booking, onCancelBooking }) => {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setOpenDialog(false)}>No, Keep Booking</Button>
+          <Button onClick={() => setOpenCancelDialog(false)}>No, Keep Booking</Button>
           <Button onClick={handleConfirmCancel} color="error" variant="contained">
             Yes, Cancel Booking
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={openUpdateDialog}
+        onClose={() => setOpenUpdateDialog(false)}
+        maxWidth="md"
+        fullWidth
+      >
+        <DialogTitle>Update Booking</DialogTitle>
+        <DialogContent>
+          <Typography gutterBottom>
+            Current Seats: {booking.seats.join(', ')}
+          </Typography>
+          <Typography color="text.secondary" sx={{ mb: 2 }}>
+            Select new seats for your booking
+          </Typography>
+          <Box sx={{ mt: 2 }}>
+            <SeatAllocation
+              showTime={booking.showTime}
+              onSeatsSelected={setSelectedSeats}
+              initialSeats={booking.seats}
+            />
+          </Box>
+          <Typography sx={{ mt: 2 }}>
+            New Total: Rs. {(selectedSeats.length * booking.showTime.price).toFixed(2)}
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenUpdateDialog(false)}>Cancel</Button>
+          <Button onClick={handleConfirmUpdate} color="primary" variant="contained">
+            Update Booking
           </Button>
         </DialogActions>
       </Dialog>

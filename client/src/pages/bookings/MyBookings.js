@@ -5,8 +5,6 @@ import {
   Box,
   Alert,
   CircularProgress,
-  Tabs,
-  Tab,
 } from '@mui/material';
 import BookingCard from '../../components/bookings/BookingCard';
 import { bookingsAPI } from '../../api';
@@ -16,7 +14,6 @@ const MyBookings = () => {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [tabValue, setTabValue] = useState(0);
   const { user } = useAuth();
 
   useEffect(() => {
@@ -24,10 +21,7 @@ const MyBookings = () => {
       try {
         setLoading(true);
         const response = await bookingsAPI.getUserBookings();
-        setBookings(response.data.map(booking => ({
-          ...booking,
-          status: new Date(booking.showTime.startTime) > new Date() ? 'upcoming' : 'completed'
-        })));
+        setBookings(response.data);
         setError(null);
       } catch (err) {
         setError('Failed to fetch bookings. Please try again later.');
@@ -39,18 +33,6 @@ const MyBookings = () => {
 
     fetchBookings();
 
-    // In real app, use this:
-    // const fetchBookings = async () => {
-    //   try {
-    //     const response = await axios.get('/api/bookings/my-bookings');
-    //     setBookings(response.data);
-    //   } catch (err) {
-    //     setError('Failed to fetch bookings. Please try again later.');
-    //   } finally {
-    //     setLoading(false);
-    //   }
-    // };
-    // fetchBookings();
   }, []);
 
   const handleCancelBooking = async (bookingId) => {
@@ -65,13 +47,20 @@ const MyBookings = () => {
     }
   };
 
-  const handleTabChange = (event, newValue) => {
-    setTabValue(newValue);
-  };
-
-  const filterBookings = (status) => {
-    if (status === 'all') return bookings;
-    return bookings.filter(booking => booking.status === status);
+  const handleUpdateBooking = async (bookingId, updateData) => {
+    try {
+      console.log('Sending update request with data:', { bookingId, updateData });
+      const response = await bookingsAPI.updateBooking(bookingId, updateData);
+      console.log('Update response:', response);
+      // Update the booking in the local state
+      setBookings(bookings.map(booking => 
+        booking._id === bookingId ? { ...booking, ...response.data } : booking
+      ));
+      setError(null);
+    } catch (err) {
+      console.error('Full error details:', err);
+      setError(err.data?.message || 'Failed to update booking. Please try again later.');
+    }
   };
 
   if (loading) {
@@ -94,18 +83,6 @@ const MyBookings = () => {
         </Alert>
       )}
 
-      <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
-        <Tabs
-          value={tabValue}
-          onChange={handleTabChange}
-          aria-label="booking status tabs"
-        >
-          <Tab label="All Bookings" />
-          <Tab label="Upcoming" />
-          <Tab label="Completed" />
-        </Tabs>
-      </Box>
-
       {bookings.length === 0 ? (
         <Box
           sx={{
@@ -123,12 +100,12 @@ const MyBookings = () => {
           </Typography>
         </Box>
       ) : (
-        filterBookings(tabValue === 0 ? 'all' : tabValue === 1 ? 'upcoming' : 'completed')
-          .map(booking => (
+        bookings.map(booking => (
             <BookingCard
               key={booking._id}
               booking={booking}
               onCancelBooking={handleCancelBooking}
+              onUpdateBooking={handleUpdateBooking}
             />
           ))
       )}

@@ -94,20 +94,31 @@ exports.createBooking = async (req, res) => {
 // Update booking
 exports.updateBooking = async (req, res) => {
   try {
-    const { showTimeId, seats } = req.body;
-    const booking = await Booking.findById(req.params.id);
-
-    if (!booking) {
-      return res.status(404).json({ message: 'Booking not found' });
+    console.log('Update request received:', {
+      bookingId: req.params.id,
+      body: req.body,
+      user: req.user
+    });
+    
+    const { showTimeId, seats, totalPrice } = req.body;
+    if (!seats || !Array.isArray(seats)) {
+      return res.status(400).json({ message: 'Invalid seats data provided' });
     }
-
-    // Verify user owns this booking
+    
+    console.log('Looking up booking:', req.params.id);
     const userId = req.user?.user?.id || req.user?.id;
     if (!userId) {
       return res.status(401).json({ message: 'Please log in to update booking' });
     }
-    if (booking.user.toString() !== userId) {
-      return res.status(403).json({ message: 'Not authorized' });
+
+    // Find booking and ensure user owns it
+    const booking = await Booking.findOne({
+      _id: req.params.id,
+      user: userId
+    });
+
+    if (!booking) {
+      return res.status(404).json({ message: 'Booking not found or not authorized' });
     }
 
     // If changing showtime/seats
@@ -141,12 +152,30 @@ exports.updateBooking = async (req, res) => {
           });
         }
 
-        // Book new seats
-        newShowTime.bookedSeats.push(...seats);
-        newShowTime.seatsAvailable -= seats.length;
+        // First remove old seats
+        await ShowTime.findByIdAndUpdate(
+          newShowTime._id,
+          { $pull: { bookedSeats: { $in: booking.seats } } }
+        );
+
+        // Then add new seats in a separate operation
+        const updatedShowTime = await ShowTime.findByIdAndUpdate(
+          newShowTime._id,
+          {
+            $addToSet: { bookedSeats: { $each: seats } },
+            $set: { 
+              seatsAvailable: newShowTime.totalSeats - (seats.length)
+            }
+          },
+          { new: true, runValidators: true }
+        );
+
+        if (!updatedShowTime) {
+          throw new Error('Failed to update show time seats');
+        }
 
         booking.seats = seats;
-        booking.totalPrice = seats.length * newShowTime.price;
+        booking.totalPrice = totalPrice || seats.length * updatedShowTime.price;
       }
 
       if (showTimeId) {
@@ -157,17 +186,42 @@ exports.updateBooking = async (req, res) => {
       if (showTimeId) await newShowTime.save();
     }
 
-    const updatedBooking = await booking.save();
-    const populatedBooking = await Booking.findById(updatedBooking._id)
-      .populate({
-        path: 'showTime',
-        populate: { path: 'movie' }
-      });
+    // Use findOneAndUpdate to handle version conflicts
+    const updatedBooking = await Booking.findOneAndUpdate(
+      { _id: req.params.id, user: userId },
+      {
+        $set: {
+          seats: booking.seats,
+          totalPrice: booking.totalPrice,
+          showTime: booking.showTime
+        }
+      },
+      { 
+        new: true, // Return updated document
+        runValidators: true, // Run schema validations
+        populate: {
+          path: 'showTime',
+          populate: { path: 'movie' }
+        }
+      }
+    );
 
-    res.json(populatedBooking);
+    if (!updatedBooking) {
+      return res.status(404).json({ message: 'Failed to update booking. Please try again.' });
+    }
+
+    res.json(updatedBooking);
   } catch (error) {
-    console.error('Error updating booking:', error);
-    res.status(400).json({ message: error.message || 'Failed to update booking' });
+    console.error('Error updating booking:', {
+      error: error.message,
+      stack: error.stack,
+      bookingId: req.params.id,
+      requestBody: req.body
+    });
+    res.status(400).json({ 
+      message: `Failed to update booking: ${error.message}`,
+      details: error.stack
+    });
   }
 };
 

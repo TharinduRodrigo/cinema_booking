@@ -62,7 +62,7 @@ export const bookingsAPI = {
   createBooking: (bookingData) => api.post('/bookings', bookingData),
   getUserBookings: () => api.get('/bookings/my-bookings'),
   cancelBooking: (bookingId) => api.delete(`/bookings/${bookingId}`),
-  // Add more booking-related API calls as needed
+  updateBooking: (bookingId, updateData) => api.put(`/bookings/${bookingId}`, updateData),
 };
 
 export default api;
