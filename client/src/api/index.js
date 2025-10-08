@@ -54,7 +54,6 @@ export const authAPI = {
 export const moviesAPI = {
   getAllMovies: () => api.get('/movies'),
   getMovie: (id) => api.get(`/movies/${id}`),
-  // Add more movie-related API calls as needed
 };
 
 // Bookings API calls
