@@ -39,11 +39,6 @@ exports.createBooking = async (req, res) => {
       return res.status(404).json({ message: 'Show time not found' });
     }
 
-    // Check if showtime is in the past
-    if (new Date(showTime.startTime) < new Date()) {
-      return res.status(400).json({ message: 'Cannot book for past show times' });
-    }
-
     // Check if enough seats are available
     if (showTime.seatsAvailable < seats.length) {
       return res.status(400).json({ message: 'Not enough seats available' });
