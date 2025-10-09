@@ -15,7 +15,6 @@ import { authAPI } from '../../api';
 const Register = () => {
   const [formData, setFormData] = useState({
     username: '',
-    name: '',
     email: '',
     password: '',
     confirmPassword: ''
@@ -45,7 +44,6 @@ const Register = () => {
       setLoading(true);
       await authAPI.register({
         username: formData.username,
-        name: formData.name,
         email: formData.email,
         password: formData.password
       });

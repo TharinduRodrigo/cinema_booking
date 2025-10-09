@@ -5,7 +5,7 @@ const User = require('../models/User');
 // Register a new user
 exports.register = async (req, res) => {
   try {
-    const { username, name, email, password } = req.body;
+    const { username, email, password } = req.body;
 
     // Check if user already exists
     let user = await User.findOne({ $or: [{ email }, { username }] });
@@ -16,7 +16,6 @@ exports.register = async (req, res) => {
     // Create new user
     user = new User({
       username,
-      name,
       email,
       password
     });
