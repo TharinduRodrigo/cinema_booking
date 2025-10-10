@@ -147,23 +147,24 @@ exports.updateBooking = async (req, res) => {
           });
         }
 
-        // First remove old seats
-        await ShowTime.findByIdAndUpdate(
-          newShowTime._id,
-          { $pull: { bookedSeats: { $in: booking.seats } } }
+        // Release old seats from current showtime
+      if (oldShowTime) {
+        oldShowTime.bookedSeats = oldShowTime.bookedSeats.filter(
+          seat => !booking.seats.includes(seat)
         );
+        oldShowTime.seatsAvailable += booking.seats.length;
+        await oldShowTime.save();
+      }
 
-        // Then add new seats in a separate operation
-        const updatedShowTime = await ShowTime.findByIdAndUpdate(
-          newShowTime._id,
-          {
-            $addToSet: { bookedSeats: { $each: seats } },
-            $set: { 
-              seatsAvailable: newShowTime.totalSeats - (seats.length)
-            }
-          },
-          { new: true, runValidators: true }
-        );
+      // Book new seats in new/current showtime
+      const updatedShowTime = await ShowTime.findByIdAndUpdate(
+        newShowTime._id,
+        {
+          $addToSet: { bookedSeats: { $each: seats } },
+          $inc: { seatsAvailable: -seats.length }
+        },
+        { new: true, runValidators: true }
+      );
 
         if (!updatedShowTime) {
           throw new Error('Failed to update show time seats');

@@ -5,17 +5,20 @@ const User = require('../models/User');
 // Register a new user
 exports.register = async (req, res) => {
   try {
-    const { username, email, password } = req.body;
+    const { username, name, email, password } = req.body;
 
     // Check if user already exists
     let user = await User.findOne({ $or: [{ email }, { username }] });
     if (user) {
-      return res.status(400).json({ message: 'User already exists' });
+      return res.status(400).json({ 
+        message: user.email === email ? 'Email already registered' : 'Username already taken' 
+      });
     }
 
     // Create new user
     user = new User({
       username,
+      name,
       email,
       password
     });
@@ -27,16 +30,27 @@ exports.register = async (req, res) => {
     // Save user
     await user.save();
 
-    // Create token
+    // Create token with user information
     const payload = {
       user: {
-        id: user.id
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        name: user.name
       }
     };
 
     const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '24h' });
 
-    res.status(201).json({ token });
+    res.status(201).json({ 
+      token,
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        name: user.name
+      }
+    });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Server error' });
@@ -60,18 +74,27 @@ exports.login = async (req, res) => {
       return res.status(400).json({ message: 'Invalid credentials' });
     }
 
-    // Create token
+    // Create token with user information
     const payload = {
       user: {
-        id: user.id
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        name: user.name
       }
     };
 
     const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '24h' });
 
-    // Get user data without password
-    const userData = await User.findById(user.id).select('-password');
-    res.json({ token, user: userData });
+    res.json({ 
+      token,
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        name: user.name
+      }
+    });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Server error' });

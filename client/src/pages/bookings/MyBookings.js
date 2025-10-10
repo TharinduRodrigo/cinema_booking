@@ -96,7 +96,7 @@ const MyBookings = () => {
             No bookings found
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            When you book a movie, it will appear here
+            Book a movie now and your tickets will appear here
           </Typography>
         </Box>
       ) : (

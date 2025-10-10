@@ -15,6 +15,7 @@ import { authAPI } from '../../api';
 const Register = () => {
   const [formData, setFormData] = useState({
     username: '',
+    name: '',
     email: '',
     password: '',
     confirmPassword: ''
@@ -42,14 +43,35 @@ const Register = () => {
 
     try {
       setLoading(true);
+      // Add validation
+      if (!formData.username || !formData.name || !formData.email || !formData.password) {
+        setError('All fields are required');
+        return;
+      }
+      
+      // Validate email format
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(formData.email)) {
+        setError('Please enter a valid email address');
+        return;
+      }
+
+      // Validate password length
+      if (formData.password.length < 6) {
+        setError('Password must be at least 6 characters long');
+        return;
+      }
+
       await authAPI.register({
         username: formData.username,
+        name: formData.name,
         email: formData.email,
         password: formData.password
       });
       navigate('/login', { state: { message: 'Registration successful! Please login.' } });
     } catch (err) {
-      setError(err.message || 'Registration failed. Please try again.');
+      console.error('Registration error:', err);
+      setError(err.response?.data?.message || 'Registration failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -110,6 +132,7 @@ const Register = () => {
               onChange={handleChange}
               sx={{ backgroundColor: 'white', borderRadius: 1 }}
             />
+
             <TextField
               margin="normal"
               required

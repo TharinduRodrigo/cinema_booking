@@ -7,7 +7,7 @@ const movies = [
     title: 'Oppenheimer',
     imageUrl: 'https://m.media-amazon.com/images/M/MV5BMDBmYTZjNjUtN2M1MS00MTQ2LTk2ODgtNzc2M2QyZGE5NTVjXkEyXkFqcGdeQXVyNzAwMjU2MTY@._V1_.jpg',
     synopsis: 'The story of American scientist J. Robert Oppenheimer and his role in the development of the atomic bomb.',
-    price: 15.00,
+    price: 790.00,
     duration: '180',
     genre: 'Biography/Drama',
     releaseDate: '2023-07-21'
@@ -16,7 +16,7 @@ const movies = [
     title: 'Joker',
     imageUrl: 'https://m.media-amazon.com/images/M/MV5BNGVjNWI4ZGUtNzE0MS00YTJmLWE0ZDctN2ZiYTk2YmI3NTYyXkEyXkFqcGdeQXVyMTkxNjUyNQ@@._V1_.jpg',
     synopsis: 'A mentally troubled stand-up comedian embarks on a downward spiral that leads to the creation of an iconic villain.',
-    price: 15.00,
+    price: 790.00,
     duration: '122',
     genre: 'Crime/Drama',
     releaseDate: '2019-10-04'
@@ -25,7 +25,7 @@ const movies = [
     title: 'Avatar',
     imageUrl: 'https://m.media-amazon.com/images/M/MV5BYjhiNjBlODctY2ZiOC00YjVlLWFlNzAtNTVhNzM1YjI1NzMxXkEyXkFqcGdeQXVyMjQxNTE1MDA@._V1_.jpg',
     synopsis: 'A paraplegic Marine dispatched to the moon Pandora on a unique mission becomes torn between following his orders and protecting the world he feels is his home.',
-    price: 15.00,
+    price: 790.00,
     duration: '162',
     genre: 'Action/Adventure',
     releaseDate: '2009-12-18'
