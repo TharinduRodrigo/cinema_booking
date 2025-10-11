@@ -30,7 +30,7 @@ const AboutUs = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundImage: 'linear-gradient(45deg, #1a237e 30%, #3949ab 90%)',
+          backgroundImage: 'linear-gradient(45deg, #171b55ff 30%, #9fa4c9ff 90%)',
         }}
       >
         <Typography
@@ -49,19 +49,21 @@ const AboutUs = () => {
 
       {/* Mission Statement */}
       <Box sx={{ mb: 6, textAlign: 'center' }}>
-        <Typography variant="h4" gutterBottom sx={{ fontWeight: 'medium' }}>
-          Our Mission
+        <Typography variant="h4" gutterBottom sx={{ 
+          fontWeight: 'medium',
+          fontStyle: 'italic',
+          fontFamily: "'Playfair Display', serif",
+          letterSpacing: '0.5px'
+        }}>
+          - Your cozy corner for movie magic -
         </Typography>
         <Typography variant="body1" color="text.secondary" sx={{ maxWidth: '800px', mx: 'auto' }}>
-          At TicketNest, we're dedicated to bringing the magic of cinema to your fingertips. 
-          Our mission is to provide a seamless, enjoyable movie booking experience that makes 
-          every visit to the cinema special. We believe in the power of stories to inspire, 
-          entertain, and bring people together.
+          At Ticket Nest, we make movie ticket booking quick, easy, and stress-free. Whether you're planning a fun weekend outing or a spontaneous movie night, our platform is built to help you find your favorite films, choose the perfect time slot, and reserve the best seats, all in just a few taps.
         </Typography>
       </Box>
 
       {/* Features Grid */}
-      <Grid container spacing={4} sx={{ mb: 6 }}>
+      <Grid container spacing={4} sx={{ mb: 10 }}>
         <Grid item xs={12} md={4}>
           <Paper elevation={3} sx={{ p: 3, height: '100%', textAlign: 'center' }}>
             <Typography variant="h6" gutterBottom color="primary">

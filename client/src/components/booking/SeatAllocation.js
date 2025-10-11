@@ -30,7 +30,7 @@ const SeatButton = styled(Button)(({ theme, selected, booked }) => ({
 }));
 
 const Screen = styled(Paper)(({ theme }) => ({
-  width: '80%',
+  width: '60%',
   height: '30px',
   backgroundColor: theme.palette.grey[300],
   margin: '20px auto',
